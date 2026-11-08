@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, TouchableOpacity, Image, StyleSheet, Alert, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useAuth } from '../../state/AuthProvider';
 import { uploadProfilePicture, fetchProfilePicture, deleteProfilePicture, updateProfilePicture } from '../../API/API';
 
@@ -40,7 +41,7 @@ const ProfilePic = ({ source, name }) => {
     }
 
     const pickerResult = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
@@ -60,43 +61,53 @@ const ProfilePic = ({ source, name }) => {
   };
 
   const handleUpload = async (uri) => {
-    const data = new FormData();
-    const publicID = `profile_picture_${userData.user.user._id}`;
+    const userId = userData.user.user._id;
+    const publicID = `profile_picture_${userId}`;
+    const params = { upload_preset: 'edevre', folder: 'artists', public_id: publicID };
 
     try {
-      if (Platform.OS === 'web') {
-        const base64String = uri.split(',')[1];
-        const imageBlob = base64ToBlob(base64String, 'image/jpeg');
-        data.append('file', imageBlob, 'profile_picture.jpg');
-      } else {
-        data.append('file', {
-          uri,
-          name: `profile_picture_${userData.user.user._id}.jpg`,
-          type: 'image/jpeg',
-        });
-      }
-
-      data.append('upload_preset', 'edevre');
-      data.append('folder', 'artists');
-      data.append('public_id', publicID);
-
       await deleteProfilePicture(publicID);
 
-      const response = await fetch('https://api.cloudinary.com/v1_1/dttomxwev/image/upload', {
-        method: 'POST',
-        body: data,
-      });
+      let result;
+      if (Platform.OS === 'web') {
+        const data = new FormData();
+        const base64String = uri.split(',')[1];
+        data.append('file', base64ToBlob(base64String, 'image/jpeg'), 'profile_picture.jpg');
+        Object.entries(params).forEach(([key, value]) => data.append(key, value));
 
-      const result = await response.json();
+        const response = await fetch('https://api.cloudinary.com/v1_1/dttomxwev/image/upload', {
+          method: 'POST',
+          body: data,
+        });
+        result = await response.json();
+      } else {
+        // Native: expo-file-system's uploadAsync instead of fetch+FormData —
+        // RN's newer fetch implementation doesn't accept the classic
+        // { uri, name, type } object shape for a FormData file field.
+        const uploadRes = await FileSystem.uploadAsync(
+          'https://api.cloudinary.com/v1_1/dttomxwev/image/upload',
+          uri,
+          {
+            uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+            fieldName: 'file',
+            mimeType: 'image/jpeg',
+            parameters: params,
+          }
+        );
+        result = JSON.parse(uploadRes.body);
+      }
+
       if (!result.secure_url) throw new Error(result.error?.message || 'Upload failed');
 
-      await uploadProfilePicture({ userId: userData.user.user._id, profilePictureLink: result.secure_url }, userData.token);
+      // uploadProfilePicture returns (not throws) the axios error on failure
+      const saved = await uploadProfilePicture({ userId, profilePictureLink: result.secure_url }, userData.token);
+      if (saved instanceof Error) throw new Error('Could not save your new profile picture');
+
       Alert.alert('Success', 'Profile picture updated successfully!');
-    // might not need this but need to test it
-    //   await loadProfilePicture();
     } catch (error) {
       console.error('Upload Error:', error);
       Alert.alert('Error', error.message || 'Upload failed');
+      loadProfilePicture(); // revert the preview to the saved picture
     }
   };
 
