@@ -72,6 +72,8 @@ const Upload = ({ route }) => {
   ]);
   // Chosen on the FulfillmentChoice screen before reaching this flow.
   const [fulfillmentType] = useState(route?.params?.fulfillmentType || null);
+  // Portfolio = "Not for Sale": no price, shipping or print details.
+  const isPortfolio = fulfillmentType === "portfolio";
   const [isLoading, setIsLoading] = useState(false);
   const [showMeasureHelp, setShowMeasureHelp] = useState(false);
 
@@ -147,17 +149,29 @@ const Upload = ({ route }) => {
     const lengthVal = parseFloat(length);
     const weightVal = parseFloat(weight);
 
-    if (!image || !title || !description || !category || !fulfillmentType || !priceVal) {
+    if (!image || !title || !description || !category || !fulfillmentType) {
       return displayError("Please complete all fields");
     }
-    if (!isPOD && (!heightVal || !widthVal || !lengthVal || !weightVal)) {
-      return displayError("Please complete all fields");
-    }
-    if (priceVal <= 0) {
-      return displayError("Numeric fields must be positive values.");
-    }
-    if (!isPOD && (heightVal <= 0 || widthVal <= 0 || lengthVal <= 0 || weightVal <= 0)) {
-      return displayError("Numeric fields must be positive values.");
+
+    if (isPortfolio) {
+      // Not for sale: no price or weight; dimensions are optional details.
+      const givenDims = [heightVal, widthVal, lengthVal].filter((v) => !Number.isNaN(v));
+      if (givenDims.some((v) => v <= 0)) {
+        return displayError("Numeric fields must be positive values.");
+      }
+    } else {
+      if (!priceVal) {
+        return displayError("Please complete all fields");
+      }
+      if (!isPOD && (!heightVal || !widthVal || !lengthVal || !weightVal)) {
+        return displayError("Please complete all fields");
+      }
+      if (priceVal <= 0) {
+        return displayError("Numeric fields must be positive values.");
+      }
+      if (!isPOD && (heightVal <= 0 || widthVal <= 0 || lengthVal <= 0 || weightVal <= 0)) {
+        return displayError("Numeric fields must be positive values.");
+      }
     }
 
     setIsLoading(true);
@@ -198,12 +212,23 @@ const Upload = ({ route }) => {
         name: title,
         imageLink: displayUrl,           // cropped view (or full original if no crop)
         originalImageLink: originalUrl,  // always the untouched original
-        price: priceVal,
+        ...(!isPortfolio && { price: priceVal }),
         description,
         category,
         stage: "review",
         fulfillmentType,
-        ...(!isPOD && {
+        ...(isPortfolio && {
+          ...((height || width || length) && {
+            dimensions: {
+              ...(height && { height: heightVal }),
+              ...(width && { width: widthVal }),
+              ...(length && { length: lengthVal }),
+            },
+          }),
+          isSigned,
+          isFramed,
+        }),
+        ...(!isPOD && !isPortfolio && {
           dimensions: { height: heightVal, width: widthVal, length: lengthVal },
           weight: weightVal,
           isSigned,
@@ -250,8 +275,9 @@ const Upload = ({ route }) => {
   };
 
   const isStepOneValid = image && title && description && category && fulfillmentType;
-  const isStepTwoValid =
-    fulfillmentType === "print_on_demand"
+  const isStepTwoValid = isPortfolio
+    ? true // nothing required: dimensions/signed/framed are optional
+    : fulfillmentType === "print_on_demand"
       ? !!price
       : !!(price && height && width && length && weight);
 
@@ -369,7 +395,69 @@ const Upload = ({ route }) => {
 
                 {image && <Image source={{ uri: image.uri }} style={styles.imagePreviewTop} />}
 
-                {fulfillmentType === "print_on_demand" ? (
+                {isPortfolio ? (
+                  <>
+                    <Text style={styles.podNote}>
+                      Portfolio art is shown on your profile and in discovery, marked
+                      &quot;Not for Sale&quot;. Add any details you like — all optional.
+                    </Text>
+                    <View style={styles.dimRow}>
+                      <View style={styles.dimItem}>
+                        <Text style={styles.dimLabel}>Height (in)</Text>
+                        <TextInput
+                          ref={heightRef}
+                          style={styles.dimInput}
+                          placeholder="Optional"
+                          value={height}
+                          onChangeText={setHeight}
+                          keyboardType="numeric"
+                          returnKeyType="next"
+                          blurOnSubmit={false}
+                          onFocus={() => scrollIntoView(heightRef)}
+                          onSubmitEditing={() => widthRef.current?.focus()}
+                        />
+                      </View>
+                      <View style={styles.dimItem}>
+                        <Text style={styles.dimLabel}>Width (in)</Text>
+                        <TextInput
+                          ref={widthRef}
+                          style={styles.dimInput}
+                          placeholder="Optional"
+                          value={width}
+                          onChangeText={setWidth}
+                          keyboardType="numeric"
+                          returnKeyType="next"
+                          blurOnSubmit={false}
+                          onFocus={() => scrollIntoView(widthRef)}
+                          onSubmitEditing={() => lengthRef.current?.focus()}
+                        />
+                      </View>
+                      <View style={styles.dimItem}>
+                        <Text style={styles.dimLabel}>Length (in)</Text>
+                        <TextInput
+                          ref={lengthRef}
+                          style={styles.dimInput}
+                          placeholder="Optional"
+                          value={length}
+                          onChangeText={setLength}
+                          keyboardType="numeric"
+                          returnKeyType="done"
+                          onFocus={() => scrollIntoView(lengthRef)}
+                          onSubmitEditing={Keyboard.dismiss}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={styles.switchRow}>
+                      <Text>Signed:</Text>
+                      <Switch value={isSigned} onValueChange={setIsSigned} />
+                    </View>
+                    <View style={styles.switchRow}>
+                      <Text>Framed:</Text>
+                      <Switch value={isFramed} onValueChange={setIsFramed} />
+                    </View>
+                  </>
+                ) : fulfillmentType === "print_on_demand" ? (
                   <>
                     <Text style={styles.podNote}>
                       Immpression will handle print sizing and packaging for this artwork — you just set the price.

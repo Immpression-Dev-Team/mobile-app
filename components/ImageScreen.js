@@ -277,8 +277,11 @@ const ImageScreen = ({ route, navigation }) => {
     }
   };
 
-  const priceDisplay =
-    typeof active.price === "number" ? `$${active.price.toFixed(2)}` : "N/A";
+  // Portfolio art is showcase-only: "Not for Sale", never purchasable.
+  const isPortfolio = active.fulfillmentType === "portfolio";
+  const priceDisplay = isPortfolio
+    ? "Not for Sale"
+    : typeof active.price === "number" ? `$${active.price.toFixed(2)}` : "N/A";
   const dims = active.dimensions || null;
   const dimsText =
     dims && (dims.height || dims.width || dims.length)
@@ -360,6 +363,9 @@ const ImageScreen = ({ route, navigation }) => {
                 <Text style={styles.artistCategory}>{active.category || "No Category"}</Text>
                 {active.fulfillmentType === "print_on_demand" && (
                   <Text style={styles.printOnDemandBadge}>Printed & shipped by Immpression</Text>
+                )}
+                {isPortfolio && (
+                  <Text style={styles.printOnDemandBadge}>Portfolio piece</Text>
                 )}
               </View>
             </TouchableOpacity>
@@ -501,7 +507,11 @@ const ImageScreen = ({ route, navigation }) => {
               <Text style={styles.priceText}>{priceDisplay}</Text>
             </View>
 
-            {active.isSold ? (
+            {isPortfolio ? (
+              <View style={[styles.buyNowButton, styles.soldButton]} pointerEvents="none">
+                <Text style={styles.soldText}>NOT FOR SALE</Text>
+              </View>
+            ) : active.isSold ? (
               <View style={[styles.buyNowButton, styles.soldButton]} pointerEvents="none">
                 <Text style={styles.soldText}>SOLD</Text>
               </View>
@@ -562,10 +572,12 @@ const ImageScreen = ({ route, navigation }) => {
                   <Text style={styles.detailValue}>{dimsText}</Text>
                 </View>
 
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Weight</Text>
-                  <Text style={styles.detailValue}>{weightText}</Text>
-                </View>
+                {!isPortfolio && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Weight</Text>
+                    <Text style={styles.detailValue}>{weightText}</Text>
+                  </View>
+                )}
 
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Signed</Text>

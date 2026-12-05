@@ -20,6 +20,13 @@ const OPTIONS = [
     icon: "print",
     colors: ["#007bff", "#0056d2"],
   },
+  {
+    value: "portfolio",
+    title: "Portfolio Art (Not for Sale)",
+    subtitle: "Showcase your artwork, build your portfolio, and get discovered without selling.",
+    icon: "collections",
+    colors: ["#34D399", "#059669"],
+  },
 ];
 
 const OptionCard = ({ option, onPress, shineTranslate }) => (
@@ -89,7 +96,7 @@ const FulfillmentChoice = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.7}
           >
-            How Will This Artwork Be Delivered?
+            What Kind of Artwork Is This?
           </Text>
 
           <View style={styles.cardWrapper}>

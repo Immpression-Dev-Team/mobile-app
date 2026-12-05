@@ -182,7 +182,9 @@ export default function HomeSearchResults({ searchQuery }) {
             <Text style={styles.title} numberOfLines={1}>{item.name || item.title || 'Untitled'}</Text>
             {!!item.artistName && <Text style={styles.subtitle} numberOfLines={1}>by {item.artistName}</Text>}
             <View style={styles.metaRow}>
-              {price !== null && (
+              {item.fulfillmentType === 'portfolio' ? (
+                <Text style={[styles.price, styles.priceSold]}>Not for Sale</Text>
+              ) : price !== null && (
                 <Text style={[styles.price, isSold && styles.priceSold]}>
                   {isSold ? 'Sold' : `$${price.toFixed(2)}`}
                 </Text>
