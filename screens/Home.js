@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import ArtForYouSection from "../components/home_sections/ArtForYou/ArtForYouSection";
 import FeaturedArtistsSection from "../components/home_sections/FeaturedArtists/FeaturedArtistsSection";
 import PublicDomainArtSection from "../components/home_sections/PublicDomainArt/PublicDomainArtSection";
+import QuickUploadBanner from "../components/home_sections/QuickUploadBanner";
 import HomeSearchResults from "../components/HomeSearchResults";
 import ScreenTemplate from "./Template/ScreenTemplate";
 
@@ -57,6 +58,8 @@ export default function HomeScreen() {
             <HomeSearchResults searchQuery={searchQuery} />
           ) : (
             <>
+              <QuickUploadBanner />
+
               <View style={styles.sectionZone}>
                 <ArtForYouSection />
               </View>

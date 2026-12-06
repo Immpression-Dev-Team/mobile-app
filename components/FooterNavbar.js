@@ -1,72 +1,20 @@
-import React, { useCallback, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
+import React from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { MaterialIcons as Icon } from "@expo/vector-icons";
 import { useAuth } from "../state/AuthProvider";
-import { checkStripeStatus as checkStripeStatusApi } from "../API/API";
-import StripeOptionalModal from "./StripeOptionalModal";
-
-// Module-level flag: once the user acknowledges the Stripe-optional prompt during
-// a session, subsequent Sell taps go straight to the listing flow.
-let stripePromptShownThisSession = false;
+import useSellFlow from "../hooks/useSellFlow";
 
 const FooterNavbar = () => {
   const navigation = useNavigation();
   const { token } = useAuth();
-  const [checkingStripe, setCheckingStripe] = useState(false);
-  const [showStripeModal, setShowStripeModal] = useState(false);
+  const { startSell: handlePressSell, checkingStripe, stripeModal } = useSellFlow();
 
   const go = (screen) => navigation.navigate(screen);
 
-  const handlePressSell = useCallback(async () => {
-    if (!token) {
-      Alert.alert("Login Required", "Please log in to sell artwork.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Go to Login", onPress: () => go("Login") },
-      ]);
-      return;
-    }
-    try {
-      setCheckingStripe(true);
-      const res = await checkStripeStatusApi(token);
-      const isOnboarded = !!res?.data?.onboarding_completed;
-      if (isOnboarded) {
-        go("FulfillmentChoice");
-      } else if (stripePromptShownThisSession) {
-        go("FulfillmentChoice");
-      } else {
-        setShowStripeModal(true);
-      }
-    } catch (e) {
-      console.error("Stripe status check failed:", e?.response?.data || e);
-      if (stripePromptShownThisSession) {
-        go("FulfillmentChoice");
-      } else {
-        setShowStripeModal(true);
-      }
-    } finally {
-      setCheckingStripe(false);
-    }
-  }, [token, navigation]);
-
-  const handleConnectStripe = useCallback(() => {
-    setShowStripeModal(false);
-    navigation.navigate("StripeGate", { next: "FulfillmentChoice" });
-  }, [navigation]);
-
-  const handleContinueWithoutStripe = useCallback(() => {
-    stripePromptShownThisSession = true;
-    setShowStripeModal(false);
-    go("FulfillmentChoice");
-  }, []);
-
   return (
     <View style={styles.container}>
-      <StripeOptionalModal
-        visible={showStripeModal}
-        onConnectStripe={handleConnectStripe}
-        onContinueWithout={handleContinueWithoutStripe}
-      />
+      {stripeModal}
 
       <TouchableOpacity style={styles.button} onPress={() => go("Home")}>
         <Icon name="home" size={24} color="#635BFF" style={styles.icon} />
