@@ -1,4 +1,4 @@
-import { StyleSheet, View, TouchableOpacity, Text, TextInput } from "react-native";
+import { StyleSheet, View, TouchableOpacity, Text, TextInput, ScrollView } from "react-native";
 import { useState } from "react";
 import { useAuth } from "../state/AuthProvider";
 import { useNavigation } from "@react-navigation/native";
@@ -57,25 +57,31 @@ export default function HomeScreen() {
           {searchQuery.trim() ? (
             <HomeSearchResults searchQuery={searchQuery} />
           ) : (
-            <>
+            // Sections keep their natural height; the page scrolls on screens
+            // too short to fit them, so they never overlap.
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+            >
               <QuickUploadBanner />
 
-              <View style={styles.sectionZone}>
+              <View style={styles.section}>
                 <ArtForYouSection />
               </View>
 
               <View style={styles.divider} />
 
-              <View style={styles.sectionZoneSmall}>
+              <View style={styles.section}>
                 <FeaturedArtistsSection />
               </View>
 
               <View style={styles.divider} />
 
-              <View style={styles.sectionZone}>
+              <View style={styles.section}>
                 <PublicDomainArtSection />
               </View>
-            </>
+            </ScrollView>
           )}
         </View>
 
@@ -93,13 +99,17 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  sectionZone: {
-    flex: 3,
-    justifyContent: 'center',
+  scroll: {
+    flex: 1,
   },
-  sectionZoneSmall: {
-    flex: 2,
-    justifyContent: 'center',
+  // flexGrow + space-between spreads the sections out on tall screens.
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+  },
+  section: {
+    paddingVertical: 4,
   },
   buttonRow: {
     flexDirection: 'row',
