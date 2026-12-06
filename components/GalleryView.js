@@ -22,9 +22,11 @@ import { API_URL } from '../API_URL';
 
 const screenWidth = Dimensions.get('window').width;
 
+// `label` is the tab, `title` the screen heading.
 const filterTypes = [
-  { label: 'Selling', value: 'selling' },
-  { label: 'Liked', value: 'liked' },
+  { label: 'Selling', title: 'Selling', value: 'selling' },
+  { label: 'Not for Sale', title: 'Not for Sale / Portfolio', value: 'portfolio' },
+  { label: 'Liked', title: 'Liked', value: 'liked' },
 ];
 
 // small helpers (UI-only)
@@ -46,7 +48,9 @@ const withOverlayFields = (raw, { fallbackArtist }) => {
 };
 
 const GalleryView = ({ route }) => {
-  const initialType = route?.params?.type === 'liked' ? 'liked' : 'selling';
+  const initialType = filterTypes.some((f) => f.value === route?.params?.type)
+    ? route.params.type
+    : 'selling';
   const { userData } = useAuth();
   const token = userData?.token;
   const navigation = useNavigation();
@@ -86,10 +90,15 @@ const GalleryView = ({ route }) => {
           );
           setImages(enriched);
         } else {
-          // SELLING: minimal -> enrich each with /image/:id
+          // SELLING / PORTFOLIO: minimal -> enrich each with /image/:id
           const res = await getUserImages(token);
           const mine = Array.isArray(res?.images) ? res.images : [];
-          const selling = mine.filter((img) => img.stage === 'approved');
+          const wantPortfolio = activeType === 'portfolio';
+          const selling = mine.filter(
+            (img) =>
+              img.stage === 'approved' &&
+              (img.fulfillmentType === 'portfolio') === wantPortfolio,
+          );
 
           const enriched = await Promise.all(
             selling.map(async (s) => {
@@ -191,7 +200,7 @@ const GalleryView = ({ route }) => {
           </TouchableOpacity>
           <View>
             <Text style={styles.title}>
-              {filterTypes.find((f) => f.value === activeType).label}
+              {filterTypes.find((f) => f.value === activeType).title}
             </Text>
             <Text style={styles.count}>
               {images.length} {images.length === 1 ? 'image' : 'images'}

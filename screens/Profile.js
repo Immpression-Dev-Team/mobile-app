@@ -65,6 +65,7 @@ const Profile = () => {
   const [artistType, setArtistType] = useState("");
   const [profilePicture, setProfilePicture] = useState(null);
   const [sellingImages, setSellingImages] = useState([]);
+  const [portfolioImages, setPortfolioImages] = useState([]);
   const [likedImages, setLikedImages] = useState([]);
   const [soldImages, setSoldImages] = useState([]);
   const [boughtImages, setBoughtImages] = useState([]);
@@ -122,7 +123,10 @@ const Profile = () => {
 
         const allImages = userImgs?.images || [];
 
-        setSellingImages(allImages.filter((img) => img.stage === "approved"));
+        const approved = allImages.filter((img) => img.stage === "approved");
+        const isPortfolio = (img) => img.fulfillmentType === "portfolio";
+        setSellingImages(approved.filter((img) => !isPortfolio(img)));
+        setPortfolioImages(approved.filter(isPortfolio));
         setSoldImages(allImages.filter((img) => img.stage === "sold"));
 
         const totalLikes = allImages.reduce(
@@ -487,6 +491,13 @@ const Profile = () => {
                 images={sellingImages.map((img) => img.imageLink).filter(Boolean)}
                 onPress={() =>
                   navigation.navigate("GalleryView", { type: "selling" })
+                }
+              />
+              <FolderPreview
+                title="Not for Sale / Portfolio"
+                images={portfolioImages.map((img) => img.imageLink).filter(Boolean)}
+                onPress={() =>
+                  navigation.navigate("GalleryView", { type: "portfolio" })
                 }
               />
             </View>
