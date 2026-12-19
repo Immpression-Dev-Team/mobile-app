@@ -21,7 +21,7 @@ GoogleSignin.configure({
 });
 
 /**
- * "Continue with Google" (both platforms) and "Sign in with Apple" (iOS).
+ * "Continue with Google" (both platforms) and "Continue with Apple" (iOS).
  * Works for sign in and sign up: new accounts continue into the usual
  * onboarding (account type, preferences, zip code).
  */
@@ -102,12 +102,6 @@ export default function SocialSignIn({ onError }) {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.dividerRow}>
-        <View style={styles.line} />
-        <Text style={styles.dividerText}>or</Text>
-        <View style={styles.line} />
-      </View>
-
       <Pressable
         onPress={signInWithGoogle}
         disabled={!!busy}
@@ -135,22 +129,12 @@ export default function SocialSignIn({ onError }) {
         />
       )}
 
-      <Text style={styles.terms}>
-        By continuing, you agree to the{" "}
-        <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsOfService")}>
-          Terms of Service
-        </Text>
-        .
-      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: "100%", marginTop: 14 },
-  dividerRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  line: { flex: 1, height: 1, backgroundColor: "#D1D5DB" },
-  dividerText: { marginHorizontal: 10, color: "#6B7280", fontSize: 13, fontWeight: "600" },
+  wrap: { width: "100%", gap: 10 },
   googleBtn: {
     height: 50,
     borderRadius: 12,
@@ -165,7 +149,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   icon: { marginRight: 10 },
   googleText: { color: "#1F1F1F", fontSize: 16, fontWeight: "600" },
-  appleBtn: { width: "100%", height: 50, marginTop: 10 },
-  terms: { marginTop: 10, fontSize: 12, color: "#6B7280", textAlign: "center" },
-  termsLink: { color: "#1E2A3A", fontWeight: "600", textDecorationLine: "underline" },
+  appleBtn: { width: "100%", height: 50 },
 });

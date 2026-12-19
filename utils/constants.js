@@ -9,6 +9,7 @@ import ResetPasswordConfirm from "../screens/ResetPasswordConfirm";
 import ArtistScreen from "../components/ArtistScreens";
 import Upload from "../screens/Upload";
 import Login from "../screens/Login";
+import EmailLogin from "../screens/EmailLogin";
 import CategoriesScreen from "../screens/CategoriesScreen";
 import CategoryView from "../screens/CategoryView";
 import AccountTypeScreen from "../screens/AccountType";
@@ -80,7 +81,8 @@ export const UserNavigation = [
 
 export const GuestNavigation = [
   // Auth screens (Login is first - initial screen for guests)
-  { name: "Login", component: Login },
+  { name: "Login", component: Login }, // welcome: Google / Apple / email / guest
+  { name: "EmailLogin", component: EmailLogin },
   { name: "RequestOtp", component: RequestOtp },
   { name: "VerifyOtp", component: VerifyOtp },
   { name: "SignUp", component: SignUp },

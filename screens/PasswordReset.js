@@ -103,7 +103,7 @@ function PasswordReset() {
                 </Pressable>
 
                 <Pressable
-                  onPress={() => navigation.navigate("Login")}
+                  onPress={() => navigation.goBack()}
                   style={styles.textOnlyBtn}
                 >
                   <Text style={styles.textOnlyText}>Back to Login</Text>

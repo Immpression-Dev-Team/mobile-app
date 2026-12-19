@@ -70,7 +70,7 @@ export default function ResetPasswordConfirm() {
       if (!result?.success) {
         throw new Error(result?.error || "Failed to reset password. Please try again.");
       }
-      navigation.navigate("Login");
+      navigation.navigate("EmailLogin");
     } catch (err) {
       setError(err?.message || "An unexpected error occurred.");
     } finally {
@@ -148,7 +148,7 @@ export default function ResetPasswordConfirm() {
               </Pressable>
 
               <Pressable
-                onPress={() => navigation.navigate("Login")}
+                onPress={() => navigation.navigate("EmailLogin")}
                 style={styles.textOnlyBtn}
               >
                 <Text style={styles.textOnlyText}>Back to Login</Text>

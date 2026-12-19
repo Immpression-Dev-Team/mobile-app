@@ -1,190 +1,119 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  KeyboardAvoidingView,
-  TextInput,
   Pressable,
   Image,
   ImageBackground,
-  Platform,
   ScrollView,
-  TouchableWithoutFeedback,
-  Keyboard,
+  useWindowDimensions,
 } from "react-native";
-import {
-  useNavigation,
-  useNavigationContainerRef,
-} from "@react-navigation/native";
-import axios from "axios";
-import { API_URL } from "../API_URL";
+import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/FontAwesome";
-import { handleLogin } from "../utils/handleLogin.js";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuth } from "../state/AuthProvider";
-import { showToast } from "../utils/toastNotification";
 import SocialSignIn from "../components/SocialSignIn";
 
 const logoImage = require("../assets/Logo_T.png");
 const headerImage = require("../assets/headers/Immpression_multi.png");
 const backgroundImage = require("../assets/backgrounds/paint_background.png");
 
+// Entry screen for signed-out users. Google/Apple sign in or create the
+// account in one step; email login and sign-up open their own screens.
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const { login, userData } = useAuth();
   const navigation = useNavigation();
   const [error, setError] = useState("");
-  const navigationRef = useNavigationContainerRef();
-
-  useEffect(() => {
-    if (userData && navigationRef.isReady()) {
-      navigationRef.reset({ index: 0, routes: [{ name: "Home" }] });
-    }
-  }, [userData]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault?.();
-    setError("");
-
-    try {
-      const result = await handleLogin(email, password, login);
-      if (!result?.success) {
-        // Accounts made with Google/Apple get a specific message.
-        const msg = result?.error || "";
-        setError(/google|apple/i.test(msg) ? msg : "Invalid email or password");
-        return;
-      }
-
-      const storedUser = await AsyncStorage.getItem("userData");
-      if (storedUser) {
-        login(JSON.parse(storedUser));
-      }
-
-      setTimeout(() => {
-        navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-      }, 300);
-    } catch (error) {
-      console.error("Login Error:", error);
-      setError("Invalid email or password");
-      return;
-    }
-  };
-
-  const navigateTo = (screenName) => navigation.navigate(screenName);
+  const { height } = useWindowDimensions();
+  const compact = height < 700; // e.g. iPhone SE / small Androids
 
   return (
     <ImageBackground source={backgroundImage} style={styles.bg}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.select({ ios: "padding", android: "height" })}
-        keyboardVerticalOffset={Platform.select({ ios: 60, android: 0 })}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
+        <View style={[styles.header, compact && styles.headerCompact]}>
+          <Image source={logoImage} style={[styles.logo, compact && styles.logoCompact]} />
+          <Image source={headerImage} style={styles.headerImage} />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.title}>Welcome to Immpression</Text>
+          <Text style={styles.subtitle}>Discover, collect and sell original art.</Text>
+
+          <SocialSignIn onError={setError} />
+
+          {!!error && <Text style={styles.error}>{error}</Text>}
+
+          <View style={styles.dividerRow}>
+            <View style={styles.line} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.line} />
+          </View>
+
+          <Pressable
+            onPress={() => navigation.navigate("EmailLogin")}
+            style={({ pressed }) => [styles.emailBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
           >
-            {/* Header (centered) */}
-            <View style={styles.header}>
-              <Image source={logoImage} style={styles.logo} />
-              <Image source={headerImage} style={styles.headerImage} />
-            </View>
+            <Icon name="envelope" size={16} color="#fff" style={styles.btnIcon} />
+            <Text style={styles.emailText}>Log In with Email</Text>
+          </Pressable>
 
-            {/* Big Card */}
-            <View style={styles.card}>
-              <View style={styles.inputWrapper}>
-                <Icon name="envelope" size={14} color="#000" style={styles.inputIcon} />
-                <TextInput
-                  placeholder="Email"
-                  value={email}
-                  onChangeText={setEmail}
-                  style={styles.input}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  returnKeyType="next"
-                />
-              </View>
+          <Pressable
+            onPress={() => navigation.navigate("RequestOtp")}
+            style={styles.linkBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signUpText}>
+              New here? <Text style={styles.signUpLink}>Sign Up</Text>
+            </Text>
+          </Pressable>
 
-              <View style={styles.inputWrapper}>
-                <Icon name="lock" size={18} color="#000" style={styles.inputIcon} />
-                <TextInput
-                  placeholder="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  style={styles.input}
-                  secureTextEntry
-                  returnKeyType="done"
-                  onSubmitEditing={handleSubmit}
-                />
-              </View>
+          <Pressable
+            onPress={() => navigation.navigate("Home")}
+            style={styles.linkBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.guestText}>Continue as Guest</Text>
+          </Pressable>
 
-              {!!error && <Text style={styles.error}>{error}</Text>}
-
-              <Text
-                onPress={() => navigateTo("PasswordReset")}
-                style={styles.forgotPasswordText}
-              >
-                Forgot Password?
-              </Text>
-
-              <Pressable onPress={handleSubmit} style={styles.primaryBtn}>
-                <Text style={styles.primaryBtnText}>Log in</Text>
-              </Pressable>
-
-              <SocialSignIn onError={setError} />
-
-              <Pressable
-                onPress={() => navigateTo("RequestOtp")}
-                style={styles.textOnlyBtn}
-              >
-                <Text style={styles.textOnlyText}>Sign Up</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => navigateTo("Home")}
-                style={styles.guestBtn}
-              >
-                <Text style={styles.guestText}>Continue as Guest</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+          <Text style={styles.terms}>
+            By continuing, you agree to the{" "}
+            <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsOfService")}>
+              Terms of Service
+            </Text>
+            .
+          </Text>
+        </View>
+      </ScrollView>
     </ImageBackground>
   );
 };
 
-
-
-/* ===== Styles ===== */
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   bg: { flex: 1, resizeMode: "cover" },
-
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",   // vertical center
-    alignItems: "center",        // horizontal center
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingVertical: 24,
   },
 
-  // Header stack
-  header: {
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
-  },
+  header: { alignItems: "center", gap: 8, marginBottom: 16 },
+  headerCompact: { gap: 4, marginBottom: 10 },
   logo: { width: 72, height: 72, resizeMode: "contain" },
+  logoCompact: { width: 56, height: 56 },
   headerImage: { width: 220, height: 56, resizeMode: "contain" },
 
-  // Card container
   card: {
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: "rgba(255,255,255,0.94)",
     borderRadius: 16,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 22,
     width: "100%",
     maxWidth: 420,
     shadowColor: "#000",
@@ -194,67 +123,41 @@ const styles = StyleSheet.create({
     elevation: 4,
     alignItems: "center",
   },
+  title: { fontSize: 22, fontWeight: "800", color: "#1E2A3A", textAlign: "center" },
+  subtitle: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
+    marginTop: 4,
+    marginBottom: 18,
+  },
 
-  // Inputs
-  inputWrapper: {
+  error: { color: "red", textAlign: "center", marginTop: 10, alignSelf: "stretch" },
+
+  dividerRow: { flexDirection: "row", alignItems: "center", width: "100%", marginVertical: 14 },
+  line: { flex: 1, height: 1, backgroundColor: "#D1D5DB" },
+  dividerText: { marginHorizontal: 10, color: "#6B7280", fontSize: 13, fontWeight: "600" },
+
+  emailBtn: {
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: "#1E2A3A",
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F2F8",
-    borderColor: "#C6C7DE",
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 52,
-    width: "100%",
-    marginTop: 12,
-  },
-  inputIcon: { marginRight: 10 },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    color: '#1F2937',
-  },
-
-  // Error + links
-  error: {
-    color: "red",
-    textAlign: "center",
-    marginTop: 10,
-    alignSelf: "stretch",
-  },
-  forgotPasswordText: {
-    textAlign: "center",
-    marginTop: 10,
-    color: "#3C3D52",
-    textDecorationLine: "underline",
-  },
-
-  // Buttons
-  primaryBtn: {
-    backgroundColor: "#1E2A3A",
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 16,
+    justifyContent: "center",
     width: "100%",
   },
-  primaryBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  pressed: { opacity: 0.85 },
+  btnIcon: { marginRight: 10 },
+  emailText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 
-  textOnlyBtn: { marginTop: 10 },
-  textOnlyText: {
-    color: "#1E2A3A",
-    fontWeight: "700",
-    textDecorationLine: "underline",
-  },
+  linkBtn: { marginTop: 14 },
+  signUpText: { color: "#4B5563", fontSize: 15 },
+  signUpLink: { color: "#1E2A3A", fontWeight: "700", textDecorationLine: "underline" },
+  guestText: { color: "#6B7280", fontSize: 14, fontWeight: "600", textDecorationLine: "underline" },
 
-  guestBtn: { marginTop: 12 },
-  guestText: {
-    color: "#6B7280",
-    fontSize: 14,
-    fontWeight: "600",
-    textDecorationLine: "underline",
-    textAlign: "center",
-  },
+  terms: { marginTop: 16, fontSize: 12, color: "#6B7280", textAlign: "center" },
+  termsLink: { color: "#1E2A3A", fontWeight: "600", textDecorationLine: "underline" },
 });
 
 export default Login;
