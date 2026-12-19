@@ -14,7 +14,7 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
 } from "react-native";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../state/AuthProvider";
 import { checkUsernameAvailable, completeProfileSetup } from "../API/API";
@@ -34,12 +34,12 @@ const isDefaultPicture = (url) => !url || url.includes("quisplf7viuudtptaund");
  */
 export default function SetUpProfile() {
   const navigation = useNavigation();
-  const route = useRoute();
   const { userData, login, logout } = useAuth();
   const user = userData?.user?.user;
   const token = userData?.token;
 
-  const [username, setUsername] = useState(route.params?.suggestedUsername || "");
+  // Google/Apple sign-ins include a suggestion based on the account name.
+  const [username, setUsername] = useState(userData?.suggestedUsername || "");
   // idle | invalid | checking | available | taken | error
   const [status, setStatus] = useState({ state: "idle", message: "" });
   const [photo, setPhoto] = useState(
@@ -105,8 +105,9 @@ export default function SetUpProfile() {
       if (/taken/i.test(res?.error || "")) setStatus({ state: "taken", message: res.error });
       return;
     }
-    await login({ ...userData, user: { ...userData.user, user: res.user } });
-    navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+    // Saving the username switches App.js to the full app, starting at Home.
+    const { suggestedUsername, isNewUser, ...session } = userData;
+    await login({ ...session, user: { ...userData.user, user: res.user } });
   };
 
   const statusColor = {

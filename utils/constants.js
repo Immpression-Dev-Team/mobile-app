@@ -34,9 +34,6 @@ import PublicDomainImageScreen from "../screens/PublicDomainImageScreen";
 
 export const UserNavigation = [
   { name: "Home", component: HomeScreen },
-  // Only onboarding step for new accounts (App.js starts here until the
-  // account has a username).
-  { name: "SetUpProfile", component: SetUpProfile },
   { name: "Statisctics", component: StatisticsScreen }, // (note typo kept as in original)
   { name: "Profile", component: Profile },
   { name: "Settings", component: SettingsScreen },
@@ -73,6 +70,14 @@ export const UserNavigation = [
 
   // Public Domain Art
   { name: "PublicDomainImageScreen", component: PublicDomainImageScreen },
+];
+
+// Signed in but no username yet (new sign-ups, or someone who closed the app
+// mid-setup). Only these screens exist, so the app can't land anywhere else;
+// once the username is saved App.js switches to UserNavigation (Home).
+export const SetupNavigation = [
+  { name: "SetUpProfile", component: SetUpProfile },
+  { name: "TermsOfService", component: TermsOfService },
 ];
 
 export const GuestNavigation = [

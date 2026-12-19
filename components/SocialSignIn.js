@@ -39,12 +39,12 @@ export default function SocialSignIn({ onError }) {
 
   const finish = async (data) => {
     await login(data);
-    navigation.reset({
-      index: 0,
-      routes: needsProfileSetup(data)
-        ? [{ name: "SetUpProfile", params: { suggestedUsername: data?.suggestedUsername } }]
-        : [{ name: "Home" }],
-    });
+    // Accounts without a username: App.js switches to the setup screens on
+    // its own. Returning accounts: go to Home explicitly (Home also exists
+    // for guests, so the navigator could otherwise stay where it was).
+    if (!needsProfileSetup(data)) {
+      navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+    }
   };
 
   const fail = (provider, err) => {

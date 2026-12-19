@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { NavigationContainer } from "@react-navigation/native";
 import { AuthProvider, useAuth } from "./state/AuthProvider";
-import { guestStackScreen, userStackScreen } from "./utils/helpers";
+import { guestStackScreen, userStackScreen, setupStackScreen } from "./utils/helpers";
 import PaymentScreen from "./screens/PaymentScreen";
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { ensureAdsInitialized } from "./utils/ads";
@@ -24,13 +24,15 @@ const AppContent = () => {
   }
 
   return (
-    <Stack.Navigator
-      screenOptions={{ headerShown: false }}
-      // Signed-in accounts without a username (new sign-ups, or someone who
-      // closed the app mid-setup) start on "Set Up Your Profile".
-      initialRouteName={needsProfileSetup(userData) ? "SetUpProfile" : undefined}
-    >
-      {userData ? userStackScreen() : guestStackScreen()}
+    // Which screens exist follows the sign-in state: guest, profile setup
+    // (signed in, no username yet) or the full app. Switching sets is what
+    // moves people between them, so it can't land on the wrong screen.
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {!userData
+        ? guestStackScreen()
+        : needsProfileSetup(userData)
+        ? setupStackScreen()
+        : userStackScreen()}
       <Stack.Screen name="Payment" component={PaymentScreen} />
     </Stack.Navigator>
   );

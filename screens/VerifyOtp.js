@@ -71,12 +71,12 @@ export default function VerifyOtp() {
       const result = await verifyOtp(email, joined);
       if (!result?.success) throw new Error("Invalid OTP. Please try again.");
 
-      // Verified: sign them in and go straight to "Set Up Your Profile".
+      // Verified: sign them in. The new account has no username yet, so
+      // App.js shows "Set Up Your Profile" next.
       const signedIn = await handleLogin(email, password, login);
       if (!signedIn?.success) {
         throw new Error(signedIn?.error || "Your email is verified. Please log in to continue.");
       }
-      navigation.reset({ index: 0, routes: [{ name: "SetUpProfile" }] });
     } catch (err) {
       setError(err?.message || "An unexpected error occurred");
     } finally {
