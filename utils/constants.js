@@ -55,7 +55,8 @@ export const UserNavigation = [
   { name: "DeleteAccount", component: DeleteAccount },
   { name: "AccountDetails", component: AccountDetails },
   { name: "EditAccountField", component: EditAccountFieldScreen },
-  { name: "Login", component: Login },
+  // Login is intentionally guest-only: when someone signs in, the navigator
+  // can't stay on it and moves to Home.
   { name: "EditProfile", component: EditProfile },
   { name: "SellGuide", component: SellGuide },
   { name: "FulfillmentChoice", component: FulfillmentChoice },
