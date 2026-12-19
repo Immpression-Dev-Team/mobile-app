@@ -21,7 +21,8 @@
       "credentialsSource": "remote",
       "env": {
         "EXPO_PUBLIC_ANDROID_CLIENT_ID": "633936981185-qdf6bk6j2nc938mmbf0ehjid70isadt0.apps.googleusercontent.com",
-        "EXPO_PUBLIC_WEB_CLIENT_ID": "633936981185-de39dtiqk9rntfsuo9foujo35igfugcs.apps.googleusercontent.com"
+        "EXPO_PUBLIC_WEB_CLIENT_ID": "633936981185-de39dtiqk9rntfsuo9foujo35igfugcs.apps.googleusercontent.com",
+        "EXPO_PUBLIC_IOS_CLIENT_ID": "633936981185-rvdeq4f6cic9tjiioudolv8i6f0aps8q.apps.googleusercontent.com"
       }
     }
   },

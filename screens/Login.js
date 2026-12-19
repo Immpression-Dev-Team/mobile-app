@@ -23,18 +23,12 @@ import Icon from "react-native-vector-icons/FontAwesome";
 import { handleLogin } from "../utils/handleLogin.js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../state/AuthProvider";
-import * as WebBrowser from "expo-web-browser";
-import * as Google from "expo-auth-session/providers/google";
-import { makeRedirectUri } from "expo-auth-session";
 import { showToast } from "../utils/toastNotification";
-import * as AuthSession from "expo-auth-session";
-import Constants, { ExecutionEnvironment } from "expo-constants";
+import SocialSignIn from "../components/SocialSignIn";
 
 const logoImage = require("../assets/Logo_T.png");
 const headerImage = require("../assets/headers/Immpression_multi.png");
 const backgroundImage = require("../assets/backgrounds/paint_background.png");
-
-WebBrowser.maybeCompleteAuthSession();
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -44,53 +38,11 @@ const Login = () => {
   const [error, setError] = useState("");
   const navigationRef = useNavigationContainerRef();
 
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    androidClientId: "process.env.EXPO_PUBLIC_ANDROID_CLIENT_ID",
-    webClientId: process.env.EXPO_PUBLIC_WEB_CLIENT_ID,
-    iosClientId: "hello world",
-    redirectUri: makeRedirectUri(),
-    shouldAutoExchangeCode:
-      Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
-        ? true
-        : undefined,
-  });
-
   useEffect(() => {
     if (userData && navigationRef.isReady()) {
       navigationRef.reset({ index: 0, routes: [{ name: "Home" }] });
     }
   }, [userData]);
-
-  useEffect(() => {
-    if (response?.type === "success") {
-      const { authentication } = response;
-      handleGoogleLogin(authentication.idToken);
-    }
-  }, [response]);
-
-  const handleGoogleLogin = async (idToken) => {
-    try {
-      const apiResponse = await axios.post(`${API_URL}/google-login`, {
-        token: idToken,
-      });
-      await login(apiResponse?.data?.user);
-    } catch (error) {
-      console.error("Google login error:", error);
-      setError("Failed to login with Google");
-      showToast("Login Error");
-    }
-  };
-
-  const signInWithGoogle = async () => {
-    try {
-      setError("");
-      await promptAsync();
-    } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      setError("Failed to start Google Sign-In");
-      showToast("Sign-In Error");
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault?.();
@@ -179,15 +131,7 @@ const Login = () => {
                 <Text style={styles.primaryBtnText}>Log in</Text>
               </Pressable>
 
-              {/* Temporarily commented out for App Store review - re-enable after adding Sign in with Apple */}
-              {/* <Pressable
-                disabled={!request}
-                onPress={signInWithGoogle}
-                style={styles.googleBtn}
-              >
-                <Icon name="google" size={18} color="#fff" style={styles.googleIcon} />
-                <Text style={styles.googleText}>Sign in with Google</Text>
-              </Pressable> */}
+              <SocialSignIn onError={setError} />
 
               <Pressable
                 onPress={() => navigateTo("RequestOtp")}
@@ -293,19 +237,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   primaryBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-
-  googleBtn: {
-    backgroundColor: "#DB4437",
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center",
-    marginTop: 10,
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "center",
-  },
-  googleIcon: { marginRight: 8 },
-  googleText: { color: "#fff", fontSize: 15, fontWeight: "700" },
 
   textOnlyBtn: { marginTop: 10 },
   textOnlyText: {
