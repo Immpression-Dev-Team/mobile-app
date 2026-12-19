@@ -38,8 +38,13 @@ export default function SocialSignIn({ onError }) {
 
   const finish = async (data) => {
     await login(data);
+    // Login is registered in the signed-in stack too, so the navigator would
+    // otherwise stay on it after the stack switches. Move on explicitly.
     const needsOnboarding = data?.isNewUser || !data?.user?.user?.accountType;
-    if (needsOnboarding) navigation.navigate("AccountType");
+    navigation.reset({
+      index: 0,
+      routes: [{ name: needsOnboarding ? "AccountType" : "Home" }],
+    });
   };
 
   const fail = (provider, err) => {
