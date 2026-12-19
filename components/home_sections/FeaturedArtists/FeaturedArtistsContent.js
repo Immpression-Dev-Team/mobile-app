@@ -29,7 +29,7 @@ export default function FeaturedArtistsContent({ artists = [], navigate }) {
                         navigate(
                             item?.name || "Unknown",
                             item?.profilePictureLink || "",
-                            item?.artistType || "artistType",
+                            item?.artistType || "",
                             index,
                             item?._id || ""
                         )

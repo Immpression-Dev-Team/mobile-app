@@ -12,6 +12,7 @@ import {
 } from "@react-native-google-signin/google-signin";
 import { API_URL } from "../API_URL";
 import { useAuth } from "../state/AuthProvider";
+import { needsProfileSetup } from "../utils/profileSetup";
 
 // ID tokens are issued for the web client on both platforms; the backend
 // verifies that audience.
@@ -22,8 +23,8 @@ GoogleSignin.configure({
 
 /**
  * "Continue with Google" (both platforms) and "Continue with Apple" (iOS).
- * Works for sign in and sign up: new accounts continue into the usual
- * onboarding (account type, preferences, zip code).
+ * Works for sign in and sign up: accounts without a username continue to
+ * "Set Up Your Profile"; everyone else goes to Home.
  */
 export default function SocialSignIn({ onError }) {
   const navigation = useNavigation();
@@ -38,12 +39,11 @@ export default function SocialSignIn({ onError }) {
 
   const finish = async (data) => {
     await login(data);
-    // Login is registered in the signed-in stack too, so the navigator would
-    // otherwise stay on it after the stack switches. Move on explicitly.
-    const needsOnboarding = data?.isNewUser || !data?.user?.user?.accountType;
     navigation.reset({
       index: 0,
-      routes: [{ name: needsOnboarding ? "AccountType" : "Home" }],
+      routes: needsProfileSetup(data)
+        ? [{ name: "SetUpProfile", params: { suggestedUsername: data?.suggestedUsername } }]
+        : [{ name: "Home" }],
     });
   };
 

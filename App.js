@@ -7,6 +7,7 @@ import { guestStackScreen, userStackScreen } from "./utils/helpers";
 import PaymentScreen from "./screens/PaymentScreen";
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { ensureAdsInitialized } from "./utils/ads";
+import { needsProfileSetup } from "./utils/profileSetup";
 import "react-native-get-random-values";
 
 const Stack = createStackNavigator();
@@ -23,7 +24,12 @@ const AppContent = () => {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      // Signed-in accounts without a username (new sign-ups, or someone who
+      // closed the app mid-setup) start on "Set Up Your Profile".
+      initialRouteName={needsProfileSetup(userData) ? "SetUpProfile" : undefined}
+    >
       {userData ? userStackScreen() : guestStackScreen()}
       <Stack.Screen name="Payment" component={PaymentScreen} />
     </Stack.Navigator>

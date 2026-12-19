@@ -15,6 +15,8 @@ import {
 } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { verifyOtp } from "../API/API";
+import { useAuth } from "../state/AuthProvider";
+import { handleLogin } from "../utils/handleLogin";
 
 const logoImage = require("../assets/Logo_T.png");
 const headerImage = require("../assets/headers/Immpression_multi.png");
@@ -30,6 +32,7 @@ export default function VerifyOtp() {
   const inputsRef = useRef([]);
   const route = useRoute();
   const navigation = useNavigation();
+  const { login } = useAuth();
 
   const { email, password } = route.params ?? { email: "", password: "" };
 
@@ -68,7 +71,12 @@ export default function VerifyOtp() {
       const result = await verifyOtp(email, joined);
       if (!result?.success) throw new Error("Invalid OTP. Please try again.");
 
-      navigation.navigate("SignUp", { email, password });
+      // Verified: sign them in and go straight to "Set Up Your Profile".
+      const signedIn = await handleLogin(email, password, login);
+      if (!signedIn?.success) {
+        throw new Error(signedIn?.error || "Your email is verified. Please log in to continue.");
+      }
+      navigation.reset({ index: 0, routes: [{ name: "SetUpProfile" }] });
     } catch (err) {
       setError(err?.message || "An unexpected error occurred");
     } finally {

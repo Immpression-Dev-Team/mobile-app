@@ -1,9 +1,11 @@
-import React, { useRef, useEffect } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from "react-native";
+import React, { useRef, useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, Animated, ActivityIndicator } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { MaterialIcons as Icon } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import ScreenTemplate from "./Template/ScreenTemplate";
+import { useAuth } from "../state/AuthProvider";
+import { getUserProfile } from "../API/API";
 
 const OPTIONS = [
   {
@@ -52,6 +54,8 @@ const OptionCard = ({ option, onPress, shineTranslate }) => (
 
 const FulfillmentChoice = () => {
   const navigation = useNavigation();
+  const { token } = useAuth();
+  const [checking, setChecking] = useState(false);
   const shineAnim = useRef(new Animated.Value(-1)).current;
 
   useEffect(() => {
@@ -69,9 +73,28 @@ const FulfillmentChoice = () => {
     outputRange: [-45, 90],
   });
 
-  const choose = (fulfillmentType) => {
+  const choose = async (fulfillmentType) => {
     if (fulfillmentType === "seller") {
-      navigation.navigate("SellGuide", { fulfillmentType });
+      // Physical art ships from the seller, so shipping quotes need their
+      // ZIP. Accounts no longer give one at sign-up; ask the first time.
+      let zipcode = null;
+      try {
+        setChecking(true);
+        zipcode = (await getUserProfile(token))?.user?.zipcode;
+      } catch (e) {
+        // Fall through and ask; the ZIP screen saves it either way.
+      } finally {
+        setChecking(false);
+      }
+      if (zipcode) {
+        navigation.navigate("SellGuide", { fulfillmentType });
+      } else {
+        navigation.navigate("ZipCode", {
+          nextScreen: "SellGuide",
+          nextParams: { fulfillmentType },
+          reason: "shipFrom",
+        });
+      }
     } else {
       navigation.navigate("Upload", { fulfillmentType });
     }
@@ -104,11 +127,12 @@ const FulfillmentChoice = () => {
               <OptionCard
                 key={option.value}
                 option={option}
-                onPress={() => choose(option.value)}
+                onPress={() => !checking && choose(option.value)}
                 shineTranslate={shineTranslate}
               />
             ))}
           </View>
+          {checking && <ActivityIndicator style={styles.checking} color="#1E2A3A" />}
         </LinearGradient>
       </View>
     </ScreenTemplate>
@@ -180,6 +204,7 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   textWrap: { flex: 1 },
+  checking: { position: "absolute", bottom: 12, alignSelf: "center" },
   cardTitle: { fontSize: 17, fontWeight: "700", color: "#1E2A3A", marginBottom: 5 },
   cardDesc: { fontSize: 14, color: "#5A6472", lineHeight: 19 },
 });

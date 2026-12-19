@@ -29,6 +29,11 @@ const ZipCode = () => {
   // Where to go next after saving ZIP:
   // e.g. from AccountType: navigation.navigate('ZipCode', { nextScreen: type === 'artist' ? 'ArtistType' : 'ArtPreferences' })
   const nextScreen = route.params?.nextScreen ?? 'Home';
+  const nextParams = route.params?.nextParams;
+  // 'shipFrom': asked before listing physical art, where it's required.
+  const isShipFrom = route.params?.reason === 'shipFrom';
+  // Replace so Back from the next screen doesn't return here.
+  const goNext = () => navigation.replace(nextScreen, nextParams);
 
   const [zip, setZip] = useState('');
   const [error, setError] = useState('');
@@ -54,9 +59,11 @@ const ZipCode = () => {
     try {
       setSaving(true);
       // Persist on backend
-      await updateUserProfile({ zipcode: zip.trim() }, token);
+      // updateUserProfile returns (not throws) the error body on failure.
+      const res = await updateUserProfile({ zipcode: zip.trim() }, token);
+      if (!res?.success) throw new Error(res?.error || 'Could not save ZIP code. Please try again.');
       // Continue to intended next screen
-      navigation.navigate(nextScreen);
+      goNext();
     } catch (e) {
       setError(
         e?.response?.data?.error ||
@@ -96,16 +103,18 @@ const ZipCode = () => {
           >
             {/* Headings */}
             <View style={styles.headingContainer}>
-              <Text style={styles.subHeading}>WHAT’S YOUR</Text>
+              <Text style={styles.subHeading}>
+                {isShipFrom ? 'WHERE DO YOU SHIP FROM?' : 'WHAT’S YOUR'}
+              </Text>
               <Text style={styles.mainHeading}>ZIP CODE?</Text>
             </View>
 
             {/* Card */}
             <View style={styles.card}>
               <Text style={styles.helperText}>
-                We use your ZIP to estimate shipping costs and delivery times so
-                you can see accurate totals before checkout. This won’t be shown
-                publicly.
+                {isShipFrom
+                  ? 'Buyers see shipping costs calculated from the ZIP you ship your artwork from. You only need to enter it once, and it won’t be shown publicly.'
+                  : 'We use your ZIP to estimate shipping costs and delivery times so you can see accurate totals before checkout. This won’t be shown publicly.'}
               </Text>
 
               <View style={styles.inputWrapper}>
@@ -140,14 +149,16 @@ const ZipCode = () => {
                 )}
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.skipBtn}
-                onPress={() => navigation.navigate(nextScreen)}
-                activeOpacity={0.85}
-                disabled={saving}
-              >
-                <Text style={styles.skipText}>Skip for now</Text>
-              </TouchableOpacity>
+              {!isShipFrom && (
+                <TouchableOpacity
+                  style={styles.skipBtn}
+                  onPress={goNext}
+                  activeOpacity={0.85}
+                  disabled={saving}
+                >
+                  <Text style={styles.skipText}>Skip for now</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </ScrollView>
         </TouchableWithoutFeedback>

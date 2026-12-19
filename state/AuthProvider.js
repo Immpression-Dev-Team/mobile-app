@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
 
           if (parsedData.token && isTokenExpired(parsedData.token)) {
             console.log("Token expired. Refreshing...");
-            const refreshedUserData = await refreshToken(parsedData.token);
+            const refreshedUserData = await refreshToken(parsedData);
             if (refreshedUserData) {
               setUserData(refreshedUserData);
             } else {
@@ -38,7 +38,10 @@ export const AuthProvider = ({ children }) => {
     loadUserData();
   }, []);
 
-  const refreshToken = async (oldToken) => {
+  // Takes the saved session (not just the token): this runs on launch,
+  // before `userData` state is set, so it must keep the saved user details.
+  const refreshToken = async (savedData) => {
+    const oldToken = savedData?.token;
     try {
       const response = await fetch(`${API_URL}/refresh-token`, {
         method: "POST",
@@ -48,7 +51,7 @@ export const AuthProvider = ({ children }) => {
 
       const data = await response.json();
       if (data.success) {
-        const updatedUserData = { ...userData, token: data.token };
+        const updatedUserData = { ...savedData, token: data.token };
         await AsyncStorage.setItem("userResponse", JSON.stringify(updatedUserData));
         return updatedUserData;
       }

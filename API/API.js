@@ -1219,6 +1219,36 @@ async function getBlockedUserIds(token) {
   }
 }
 
+// ---- "Set Up Your Profile" onboarding ----
+// Both resolve to the server's JSON ({ success, ... }) instead of throwing.
+async function checkUsernameAvailable(username, token) {
+  try {
+    const res = await axios.get(`${API_URL}/username-available`, {
+      params: { username },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data; // { success, available, error? }
+  } catch (error) {
+    return { success: false, available: false, error: error?.response?.data?.error };
+  }
+}
+
+async function completeProfileSetup(username, token) {
+  try {
+    const res = await axios.post(
+      `${API_URL}/profile-setup`,
+      { username },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return res.data; // { success, user }
+  } catch (error) {
+    return {
+      success: false,
+      error: error?.response?.data?.error || "Couldn't save your profile. Please try again.",
+    };
+  }
+}
+
 export {
   requestOtp,
   verifyOtp,
@@ -1273,6 +1303,8 @@ export {
   getSellerBalance,
   getPublicUserImages,
   updateShippingZip,
+  checkUsernameAvailable,
+  completeProfileSetup,
   getUpsRates,
   getOrderShippingQuote,
   previewTax,
