@@ -30,7 +30,7 @@ export const handleLogin = async (
       return { success: false, error: response.data.message }; // Return failure with error
     }
   } catch (err) {
-    console.log("Error during login:", err.response.data);
-    showToast("Error During Login", err);
+    console.log("Error during login:", err?.response?.data || err?.message);
+    return { success: false, error: err?.response?.data?.error };
   }
 };

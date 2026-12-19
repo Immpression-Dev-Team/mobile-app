@@ -42,7 +42,12 @@ const RequestOtp = () => {
       setIsLoading(true);
       const result = await requestOtp(email, password);
       if (!result?.success) {
-        throw new Error('Failed to send email verification code. Try again later');
+        // requestOtp returns the axios error on failure; show the server's
+        // reason (e.g. the email already has an account).
+        throw new Error(
+          result?.response?.data?.message ||
+            'Failed to send email verification code. Try again later'
+        );
       }
       navigation.navigate('VerifyOtp', { email, password });
     } catch (err) {

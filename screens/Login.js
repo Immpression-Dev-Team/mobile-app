@@ -50,8 +50,10 @@ const Login = () => {
 
     try {
       const result = await handleLogin(email, password, login);
-      if (!result.success) {
-        setError("Invalid email or password");
+      if (!result?.success) {
+        // Accounts made with Google/Apple get a specific message.
+        const msg = result?.error || "";
+        setError(/google|apple/i.test(msg) ? msg : "Invalid email or password");
         return;
       }
 
